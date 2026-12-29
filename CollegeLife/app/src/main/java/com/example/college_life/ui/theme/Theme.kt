@@ -49,7 +49,12 @@ private val LightColorScheme = lightColorScheme(
     error = CLifeError,
     onError = CLifeWhite,
     errorContainer = CLifeErrorSoft,
-    onErrorContainer = CLifeOnErrorSoft
+    onErrorContainer = CLifeOnErrorSoft,
+
+    // Snackbars
+    inverseSurface = CLifeGreenDark,
+    inverseOnSurface = CLifeCream,
+    inversePrimary = CLifeOrange
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -89,7 +94,12 @@ private val DarkColorScheme = darkColorScheme(
     error = CLifeDarkError,
     onError = CLifeDarkBackground,
     errorContainer = CLifeDarkErrorContainer,
-    onErrorContainer = CLifeErrorSoft
+    onErrorContainer = CLifeErrorSoft,
+
+    // Snackbars
+    inverseSurface = CLifeCream,
+    inverseOnSurface = CLifeTextPrimary,
+    inversePrimary = CLifeGreen
 )
 
 /**

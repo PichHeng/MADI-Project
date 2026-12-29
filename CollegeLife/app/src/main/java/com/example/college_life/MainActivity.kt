@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.example.college_life.di.AppContainer
 import com.example.college_life.presentation.navigation.MainScreen
 import com.example.college_life.presentation.settings.ThemeMode
 import com.example.college_life.presentation.settings.UserSettings
@@ -21,6 +22,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Creates the database + repository (does nothing if already created).
+        AppContainer.init(applicationContext)
 
         setContent {
 

@@ -1,0 +1,32 @@
+SETUP NOTES (steps 1-5)
+=======================
+
+1) Plugins. In the project-level build file add (or in libs.versions.toml):
+
+     id("com.google.devtools.ksp") version "<KSP version that matches YOUR Kotlin version>" apply false
+
+   Find the matching version: https://github.com/google/ksp/releases
+   Room 2.7+ needs Kotlin 2.0 or newer.
+
+   In app/build.gradle.kts plugins { } add:
+
+     id("com.google.devtools.ksp")
+
+2) app/build.gradle.kts dependencies { }:
+
+     val roomVersion = "2.8.5"
+     implementation("androidx.room:room-runtime:$roomVersion")
+     ksp("androidx.room:room-compiler:$roomVersion")      // NOT kapt
+     // room-ktx is no longer needed (merged into room-runtime since 2.7)
+
+     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+
+     testImplementation("junit:junit:4.13.2")
+
+     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+     androidTestImplementation("androidx.test:runner:1.6.2")
+
+   Room 2.8 requires minSdk 23 or higher.
+
+3) Unit tests (JVM):          copy college_life_tests/          -> app/src/test/java/com/example/college_life/
+   Instrumented test (device): copy college_life_tests_android/  -> app/src/androidTest/java/com/example/college_life/

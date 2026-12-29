@@ -41,7 +41,8 @@ import kotlinx.coroutines.delay
 fun HomeScreen(
     studentName: String,
     courses: List<Course>,
-    tasks: List<Task>,
+    upcomingTasks: List<Task>,
+    urgentTasks: List<Task>,
     onToggleTask: (String) -> Unit,
     onAddTask: () -> Unit,
     onOpenSchedule: () -> Unit,
@@ -72,10 +73,6 @@ fun HomeScreen(
     val heroClass = currentClass ?: remainingClasses.firstOrNull()
     val laterToday = remainingClasses.filter { it != heroClass }
 
-    val upcomingTasks = tasks
-        .filter { !it.isCompleted }
-        .sortedWith(compareBy<Task> { it.dueMillis }.thenBy { it.priority.rank })
-    val urgentTasks = upcomingTasks.filter { TimeUtils.daysUntil(it.dueMillis) <= 1 }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),

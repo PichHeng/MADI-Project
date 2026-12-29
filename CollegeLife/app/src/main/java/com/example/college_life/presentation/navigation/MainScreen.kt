@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Home
@@ -14,6 +15,8 @@ import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,29 +24,36 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.college_life.data.sample.CourseSampleData
 import com.example.college_life.data.sample.StudentSampleData
-import com.example.college_life.data.sample.TaskSampleData
-import com.example.college_life.domain.model.Task
 import com.example.college_life.presentation.courses.CoursesScreen
 import com.example.college_life.presentation.courses.CoursesView
 import com.example.college_life.presentation.home.HomeScreen
 import com.example.college_life.presentation.profile.ProfileScreen
 import com.example.college_life.presentation.settings.UserSettings
+import com.example.college_life.presentation.tasks.TasksEffect
+import com.example.college_life.presentation.tasks.TasksIntent
 import com.example.college_life.presentation.tasks.TasksScreen
-import com.example.college_life.presentation.tasks.TasksState
+import com.example.college_life.presentation.tasks.TasksViewModel
 import com.example.college_life.presentation.tasks.components.AddTaskDialog
-import com.example.college_life.util.TimeUtils
-import java.util.UUID
 
 /**
  * The four main areas of C-Life. The weekly schedule lives inside Courses.
@@ -66,15 +76,43 @@ fun MainScreen(
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     var coursesView by rememberSaveable { mutableStateOf(CoursesView.ALL) }
-    var showAddTask by rememberSaveable { mutableStateOf(false) }
 
-    // Sample data for now. Later: ViewModel + repository.
-    val tasksState = rememberSaveable(saver = TasksState.Saver) {
-        TasksState(TaskSampleData.tasks())
-    }
+    // MVI: one ViewModel, one state, one entry point (onIntent).
+    val tasksViewModel: TasksViewModel = viewModel(factory = TasksViewModel.Factory)
+    val tasksUi by tasksViewModel.state.collectAsState()
+
     val courses = CourseSampleData.courses
     val student = StudentSampleData.student
-    val tasks: List<Task> = tasksState.tasks.toList()
+    val tasks = tasksUi.tasks
+    val onIntent = tasksViewModel::onIntent
+
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // The "show completed in All" preference lives in settings; tell the ViewModel when it changes.
+    LaunchedEffect(settings.showCompletedTasks) {
+        onIntent(TasksIntent.ShowCompletedInAllChanged(settings.showCompletedTasks))
+    }
+
+    // One-time effects (snackbars). Undo sends an intent back.
+    LaunchedEffect(tasksViewModel) {
+        tasksViewModel.effects.collect { effect ->
+            when (effect) {
+                is TasksEffect.ShowMessage -> {
+                    snackbarHostState.showSnackbar(effect.text)
+                }
+                is TasksEffect.ShowUndo -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = effect.text,
+                        actionLabel = "Undo",
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        onIntent(TasksIntent.UndoDelete)
+                    }
+                }
+            }
+        }
+    }
 
     // Back from any other tab goes to Home first.
     BackHandler(enabled = selectedTab != MainTab.HOME) {
@@ -83,6 +121,19 @@ fun MainScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            if (selectedTab == MainTab.TASKS && !tasksUi.isLoading) {
+                FloatingActionButton(
+                    onClick = { onIntent(TasksIntent.OpenAddDialog) },
+                    shape = MaterialTheme.shapes.large,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(imageVector = Icons.Filled.Add, contentDescription = "Add task")
+                }
+            }
+        },
         bottomBar = {
             Column {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -123,14 +174,17 @@ fun MainScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (selectedTab) {
+            if (tasksUi.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            } else when (selectedTab) {
 
                 MainTab.HOME -> HomeScreen(
                     studentName = student.firstName,
                     courses = courses,
-                    tasks = tasks,
-                    onToggleTask = tasksState::toggle,
-                    onAddTask = { showAddTask = true },
+                    upcomingTasks = tasksUi.upcoming,
+                    urgentTasks = tasksUi.urgent,
+                    onToggleTask = { onIntent(TasksIntent.ToggleTask(it)) },
+                    onAddTask = { onIntent(TasksIntent.OpenAddDialog) },
                     onOpenSchedule = {
                         coursesView = CoursesView.WEEKLY
                         selectedTab = MainTab.COURSES
@@ -147,15 +201,12 @@ fun MainScreen(
                     tasks = tasks,
                     view = coursesView,
                     onViewChange = { coursesView = it },
-                    onToggleTask = tasksState::toggle
+                    onToggleTask = { onIntent(TasksIntent.ToggleTask(it)) }
                 )
 
                 MainTab.TASKS -> TasksScreen(
-                    tasks = tasks,
-                    showCompletedInAll = settings.showCompletedTasks,
-                    onToggleTask = tasksState::toggle,
-                    onDeleteTask = tasksState::remove,
-                    onAddTaskClick = { showAddTask = true }
+                    state = tasksUi,
+                    onIntent = onIntent
                 )
 
                 MainTab.PROFILE -> ProfileScreen(
@@ -170,21 +221,12 @@ fun MainScreen(
         }
     }
 
-    if (showAddTask) {
+    if (tasksUi.isAddDialogOpen) {
         AddTaskDialog(
             courses = courses,
-            onDismiss = { showAddTask = false },
+            onDismiss = { onIntent(TasksIntent.DismissAddDialog) },
             onConfirm = { title, courseCode, priority, dueInDays ->
-                tasksState.add(
-                    Task(
-                        id = UUID.randomUUID().toString(),
-                        title = title,
-                        courseCode = courseCode,
-                        dueMillis = TimeUtils.dueMillisInDays(dueInDays),
-                        priority = priority
-                    )
-                )
-                showAddTask = false
+                onIntent(TasksIntent.AddTask(title, courseCode, priority, dueInDays))
             }
         )
     }
