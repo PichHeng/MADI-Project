@@ -14,7 +14,9 @@ import androidx.compose.ui.unit.dp
 fun CLifeScreenHeader(
     title: String,
     subtitle: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Optional pill under the subtitle, e.g. "Year 3 · Semester 1". */
+    tag: String? = null
 ) {
     Column(modifier = modifier) {
         Text(
@@ -28,5 +30,9 @@ fun CLifeScreenHeader(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (tag != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            CLifeBadge(text = tag)
+        }
     }
 }

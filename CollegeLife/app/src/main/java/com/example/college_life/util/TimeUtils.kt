@@ -5,6 +5,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Small date/time helpers built on java.util so they work on every Android version.
@@ -84,6 +85,28 @@ object TimeUtils {
     fun daysUntil(dueMillis: Long): Int {
         val diff = startOfDayMillis(dueMillis) - startOfDayMillis()
         return Math.round(diff / DAY_MILLIS.toDouble()).toInt()
+    }
+
+    // ---- Material3 DatePicker works in UTC: it reports "midnight UTC of the chosen date" ----
+
+    /** Today's calendar date expressed as midnight UTC (the DatePicker's own convention). */
+    fun todayAsUtcMidnightMillis(): Long {
+        val local = Calendar.getInstance()
+        return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
+        }.timeInMillis
+    }
+
+    /** Days from today to the date the DatePicker returned (midnight UTC of that date). */
+    fun daysFromTodayForUtcDate(utcMidnightMillis: Long): Int {
+        val chosen = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+            .apply { timeInMillis = utcMidnightMillis }
+        val localDay = Calendar.getInstance().apply {
+            clear()
+            set(chosen.get(Calendar.YEAR), chosen.get(Calendar.MONTH), chosen.get(Calendar.DAY_OF_MONTH))
+        }
+        return daysUntil(localDay.timeInMillis)
     }
 
     fun formatDueDate(dueMillis: Long): String =

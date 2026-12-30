@@ -86,6 +86,24 @@ object TimeUtils {
         return Math.round(diff / DAY_MILLIS.toDouble()).toInt()
     }
 
+    /** [millis] បូកថែម [days] ថ្ងៃតាមប្រតិទិន (ត្រឹមត្រូវ ទោះប្តូរម៉ោង daylight-saving)។ */
+    fun addDays(millis: Long, days: Int): Long =
+        Calendar.getInstance().apply {
+            timeInMillis = millis
+            add(Calendar.DAY_OF_YEAR, days)
+        }.timeInMillis
+
+    fun dayOfMonth(millis: Long): Int =
+        Calendar.getInstance().apply { timeInMillis = millis }.get(Calendar.DAY_OF_MONTH)
+
+    /** ឧ. "Mon 5 Jan" */
+    fun formatDayChip(millis: Long): String =
+        SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(Date(millis))
+
+    /** ឧ. "5 Jan" */
+    fun formatShortDate(millis: Long): String =
+        SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(millis))
+
     fun formatDueDate(dueMillis: Long): String =
         SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(Date(dueMillis))
 

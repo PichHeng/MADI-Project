@@ -149,13 +149,68 @@ class TasksReducerTest {
         val before = loaded()
 
         listOf(
-            TasksIntent.ToggleTask("a"),
             TasksIntent.DeleteTask("a"),
             TasksIntent.UndoDelete,
             TasksIntent.ClearCompleted
         ).forEach { intent ->
             assertEquals(before, reducer.reduce(before, intent))
         }
+    }
+
+    // ---------------- "Are you sure?" before ticking / unticking ----------------
+
+    @Test
+    fun `tapping a checkbox only asks, it does not change the task`() {
+        val state = reducer.reduce(loaded(), TasksIntent.RequestToggle("a"))
+
+        assertEquals("a", state.pendingToggleId)
+        assertEquals("a", state.pendingToggleTask?.id)
+        assertEquals(loaded().tasks, state.tasks)
+        assertFalse(state.tasks.first { it.id == "a" }.isCompleted)
+    }
+
+    @Test
+    fun `asking works for a completed task too (unticking)`() {
+        val state = reducer.reduce(loaded(), TasksIntent.RequestToggle("c"))
+
+        assertTrue(state.pendingToggleTask?.isCompleted == true)
+    }
+
+    @Test
+    fun `cancelling closes the question`() {
+        var state = reducer.reduce(loaded(), TasksIntent.RequestToggle("a"))
+
+        state = reducer.reduce(state, TasksIntent.DismissToggleConfirm)
+
+        assertEquals(null, state.pendingToggleId)
+        assertEquals(null, state.pendingToggleTask)
+    }
+
+    @Test
+    fun `confirming closes the question`() {
+        var state = reducer.reduce(loaded(), TasksIntent.RequestToggle("a"))
+
+        state = reducer.reduce(state, TasksIntent.ToggleTask("a"))
+
+        assertEquals(null, state.pendingToggleId)
+    }
+
+    @Test
+    fun `a question about a task that disappears is dropped`() {
+        var state = reducer.reduce(loaded(), TasksIntent.RequestToggle("a"))
+
+        state = reducer.reduce(state, TasksIntent.TasksLoaded(listOf(nextWeek, finished)))
+
+        assertEquals(null, state.pendingToggleId)
+    }
+
+    @Test
+    fun `a question stays open when other data refreshes`() {
+        var state = reducer.reduce(loaded(), TasksIntent.RequestToggle("a"))
+
+        state = reducer.reduce(state, TasksIntent.TasksLoaded(listOf(tomorrow, nextWeek)))
+
+        assertEquals("a", state.pendingToggleId)
     }
 
     @Test

@@ -162,7 +162,7 @@ fun TasksScreen(
             items(items = section.tasks, key = { it.id }) { task ->
                 TaskItem(
                     task = task,
-                    onToggle = { onIntent(TasksIntent.ToggleTask(task.id)) },
+                    onToggle = { onIntent(TasksIntent.RequestToggle(task.id)) },
                     onDelete = { onIntent(TasksIntent.DeleteTask(task.id)) }
                 )
             }

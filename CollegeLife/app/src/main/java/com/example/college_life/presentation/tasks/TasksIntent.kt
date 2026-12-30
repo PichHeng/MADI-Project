@@ -31,6 +31,11 @@ sealed interface TasksIntent {
     ) : TasksIntent
 
     // ---- Changing tasks ----
+    /** The user tapped a checkbox. Nothing changes yet: we first ask "are you sure?". */
+    data class RequestToggle(val id: String) : TasksIntent
+    object DismissToggleConfirm : TasksIntent
+
+    /** The user confirmed: now the task really flips between pending and completed. */
     data class ToggleTask(val id: String) : TasksIntent
     data class DeleteTask(val id: String) : TasksIntent
     object UndoDelete : TasksIntent

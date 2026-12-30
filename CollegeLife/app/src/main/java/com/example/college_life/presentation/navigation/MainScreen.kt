@@ -54,6 +54,7 @@ import com.example.college_life.presentation.tasks.TasksIntent
 import com.example.college_life.presentation.tasks.TasksScreen
 import com.example.college_life.presentation.tasks.TasksViewModel
 import com.example.college_life.presentation.tasks.components.AddTaskDialog
+import com.example.college_life.presentation.tasks.components.ConfirmToggleDialog
 
 /**
  * The four main areas of C-Life. The weekly schedule lives inside Courses.
@@ -183,7 +184,7 @@ fun MainScreen(
                     courses = courses,
                     upcomingTasks = tasksUi.upcoming,
                     urgentTasks = tasksUi.urgent,
-                    onToggleTask = { onIntent(TasksIntent.ToggleTask(it)) },
+                    onToggleTask = { onIntent(TasksIntent.RequestToggle(it)) },
                     onAddTask = { onIntent(TasksIntent.OpenAddDialog) },
                     onOpenSchedule = {
                         coursesView = CoursesView.WEEKLY
@@ -199,9 +200,10 @@ fun MainScreen(
                 MainTab.COURSES -> CoursesScreen(
                     courses = courses,
                     tasks = tasks,
+                    yearLabel = student.yearLabel,
                     view = coursesView,
                     onViewChange = { coursesView = it },
-                    onToggleTask = { onIntent(TasksIntent.ToggleTask(it)) }
+                    onToggleTask = { onIntent(TasksIntent.RequestToggle(it)) }
                 )
 
                 MainTab.TASKS -> TasksScreen(
@@ -219,6 +221,15 @@ fun MainScreen(
                 )
             }
         }
+    }
+
+    // "Are you sure?" for ticking AND unticking, from Home, Tasks and Course details.
+    tasksUi.pendingToggleTask?.let { task ->
+        ConfirmToggleDialog(
+            task = task,
+            onConfirm = { onIntent(TasksIntent.ToggleTask(task.id)) },
+            onDismiss = { onIntent(TasksIntent.DismissToggleConfirm) }
+        )
     }
 
     if (tasksUi.isAddDialogOpen) {

@@ -57,6 +57,7 @@ enum class CoursesView(val label: String) {
 fun CoursesScreen(
     courses: List<Course>,
     tasks: List<Task>,
+    yearLabel: String,
     view: CoursesView,
     onViewChange: (CoursesView) -> Unit,
     onToggleTask: (String) -> Unit,
@@ -86,7 +87,8 @@ fun CoursesScreen(
         ) {
             CLifeScreenHeader(
                 title = "Courses",
-                subtitle = "Your enrolled courses this semester"
+                subtitle = "Your enrolled courses this semester",
+                tag = yearLabel
             )
 
             CLifeSegmentedControl(

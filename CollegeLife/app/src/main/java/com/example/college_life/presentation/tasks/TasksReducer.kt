@@ -21,8 +21,14 @@ class TasksReducer(
 
     fun reduce(state: TasksUiState, intent: TasksIntent): TasksUiState = when (intent) {
 
-        is TasksIntent.TasksLoaded ->
-            state.copy(isLoading = false, tasks = intent.tasks).derived()
+        is TasksIntent.TasksLoaded -> state
+            .copy(
+                isLoading = false,
+                tasks = intent.tasks,
+                // If the task was deleted while the question was open, drop the question.
+                pendingToggleId = state.pendingToggleId.takeIf { id -> intent.tasks.any { it.id == id } }
+            )
+            .derived()
 
         is TasksIntent.SearchChanged ->
             state.copy(query = intent.query).derived()
@@ -40,8 +46,13 @@ class TasksReducer(
         TasksIntent.DismissAddDialog -> state.copy(isAddDialogOpen = false)
         is TasksIntent.AddTask -> state.copy(isAddDialogOpen = false)
 
+        is TasksIntent.RequestToggle -> state.copy(pendingToggleId = intent.id)
+        TasksIntent.DismissToggleConfirm -> state.copy(pendingToggleId = null)
+
+        // Confirmed: close the question; the ViewModel performs the toggle.
+        is TasksIntent.ToggleTask -> state.copy(pendingToggleId = null)
+
         // Work only: handled by the ViewModel.
-        is TasksIntent.ToggleTask,
         is TasksIntent.DeleteTask,
         TasksIntent.UndoDelete,
         TasksIntent.ClearCompleted -> state

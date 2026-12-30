@@ -10,6 +10,7 @@ object StudentSampleData {
         email = "dara.sok@student.edu",
         major = "Information Technology Engineering",
         university = "College of Information Technology",
-        yearLabel = "Year 3 · Semester 1"
+        year = 3,
+        semester = 1
     )
 }

@@ -77,6 +77,32 @@ class TimeUtilsTest {
         assertTrue(!label.contains("Overdue"))
     }
 
+    // ---------------- date picker conversion ----------------
+
+    private val dayMillis = 24L * 60L * 60L * 1000L
+
+    @Test
+    fun `picking today in the calendar means zero days`() {
+        assertEquals(0, TimeUtils.daysFromTodayForUtcDate(TimeUtils.todayAsUtcMidnightMillis()))
+    }
+
+    @Test
+    fun `picked dates convert to the right number of days from today`() {
+        val today = TimeUtils.todayAsUtcMidnightMillis()
+
+        for (days in 1..60) {
+            assertEquals(days, TimeUtils.daysFromTodayForUtcDate(today + days * dayMillis))
+        }
+    }
+
+    @Test
+    fun `a picked date gives a deadline on that exact day`() {
+        val today = TimeUtils.todayAsUtcMidnightMillis()
+        val days = TimeUtils.daysFromTodayForUtcDate(today + 30 * dayMillis)
+
+        assertEquals(30, TimeUtils.daysUntil(TimeUtils.dueMillisInDays(days)))
+    }
+
     // ---------------- weekday / time of day ----------------
 
     @Test

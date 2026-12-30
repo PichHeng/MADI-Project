@@ -19,6 +19,8 @@ data class TasksUiState(
     val priorityFilter: PriorityFilter = PriorityFilter.ANY,
     val showCompletedInAll: Boolean = true,
     val isAddDialogOpen: Boolean = false,
+    /** Task whose checkbox was tapped and is waiting for "are you sure?". */
+    val pendingToggleId: String? = null,
 
     // ---- Derived by the reducer, so screens need no logic ----
     /** Pending tasks, nearest deadline first (Home). */
@@ -30,6 +32,10 @@ data class TasksUiState(
     val pendingCount: Int = 0,
     val completedCount: Int = 0
 ) {
+    /** The task behind [pendingToggleId], or null when no confirmation is open. */
+    val pendingToggleTask: Task?
+        get() = pendingToggleId?.let { id -> tasks.firstOrNull { it.id == id } }
+
     val filtersActive: Boolean
         get() = query.isNotBlank() ||
             statusFilter != StatusFilter.ALL ||
